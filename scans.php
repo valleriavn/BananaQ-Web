@@ -1,4 +1,3 @@
-
 <?php
 require_once __DIR__ . "/config/database.php";
 
@@ -47,8 +46,6 @@ $bananaScans = (int) $pdo->query("
     SELECT COUNT(*) FROM scans WHERE is_banana_leaf = 1
 ")->fetchColumn();
 
-$nonBananaScans = $totalScans - $bananaScans;
-
 // Disease options
 $diseaseOptions = $pdo->query("
     SELECT DISTINCT predicted_disease
@@ -74,6 +71,9 @@ $offset = ($page - 1) * $recordsPerPage;
 $sql = "
     SELECT
         scan_id,
+        owner_id,
+        session_id,
+        image_path,
         predicted_disease,
         confidence_score,
         is_banana_leaf,
@@ -110,6 +110,7 @@ $queryString = http_build_query([
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css"
           rel="stylesheet">
 
+    <link rel="icon" type="image/png" href="assets/img/logo.png">
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
@@ -121,19 +122,7 @@ $queryString = http_build_query([
 
     <main class="main-content">
 
-        <header class="topbar">
-            <div>
-                <h4 class="mb-1">Scan Records</h4>
-                <p class="text-muted mb-0">
-                    View and manage BananaQ scan records.
-                </p>
-            </div>
-
-            <div class="topbar-date">
-                <i class="bi bi-calendar3"></i>
-                <?php echo date("F d, Y"); ?>
-            </div>
-        </header>
+        <?php include __DIR__ . "/includes/topbar.php"; ?>
 
         <section class="dashboard-content">
 
@@ -142,10 +131,10 @@ $queryString = http_build_query([
                 <p>Summary of recorded banana leaf scans.</p>
             </div>
 
-            <!-- Summary Cards -->
+            <!-- Summary Cards (2 columns) -->
             <div class="row g-3 mb-4">
 
-                <div class="col-12 col-sm-6 col-xl-4">
+                <div class="col-12 col-md-6">
                     <div class="summary-card">
                         <div class="summary-icon green">
                             <i class="bi bi-camera"></i>
@@ -156,7 +145,7 @@ $queryString = http_build_query([
                     </div>
                 </div>
 
-                <div class="col-12 col-sm-6 col-xl-4">
+                <div class="col-12 col-md-6">
                     <div class="summary-card">
                         <div class="summary-icon orange">
                             <i class="bi bi-leaf"></i>
@@ -164,17 +153,6 @@ $queryString = http_build_query([
                         <p>Banana Leaf Scans</p>
                         <h3><?php echo number_format($bananaScans); ?></h3>
                         <small>Recognized banana leaves</small>
-                    </div>
-                </div>
-
-                <div class="col-12 col-sm-6 col-xl-4">
-                    <div class="summary-card">
-                        <div class="summary-icon blue">
-                            <i class="bi bi-image"></i>
-                        </div>
-                        <p>Non-Banana Leaf Scans</p>
-                        <h3><?php echo number_format($nonBananaScans); ?></h3>
-                        <small>Images not recognized as banana leaves</small>
                     </div>
                 </div>
 
@@ -253,15 +231,18 @@ $queryString = http_build_query([
                 <!-- Records Table -->
                 <div class="table-responsive">
 
-                    <table class="table align-middle">
+                    <table class="table align-middle text-nowrap">
 
                         <thead>
                             <tr>
                                 <th>Scan ID</th>
+                                <th>Owner ID</th>
+                                <th>Session ID</th>
+                                <th>Image Path</th>
                                 <th>Predicted Disease</th>
-                                <th>Confidence</th>
-                                <th>Image Type</th>
-                                <th>Date Scanned</th>
+                                <th>Confidence Score</th>
+                                <th>Is Banana Leaf</th>
+                                <th>Scanned At</th>
                             </tr>
                         </thead>
 
@@ -274,10 +255,21 @@ $queryString = http_build_query([
                                 <tr>
                                     <td>
                                         <span class="text-muted">
-                                            <?php echo htmlspecialchars(
-                                                $scan["scan_id"]
-                                            ); ?>
-                                           
+                                            <?php echo htmlspecialchars($scan["scan_id"]); ?>
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <?php echo htmlspecialchars($scan["owner_id"] ?? "N/A"); ?>
+                                    </td>
+
+                                    <td>
+                                        <?php echo htmlspecialchars($scan["session_id"] ?? "N/A"); ?>
+                                    </td>
+
+                                    <td>
+                                        <span class="d-inline-block text-truncate" style="max-width: 180px;" title="<?php echo htmlspecialchars($scan["image_path"] ?? ""); ?>">
+                                            <?php echo htmlspecialchars($scan["image_path"] ?? "N/A"); ?>
                                         </span>
                                     </td>
 
@@ -301,11 +293,11 @@ $queryString = http_build_query([
                                     <td>
                                         <?php if ($scan["is_banana_leaf"]): ?>
                                             <span class="badge bg-success-subtle text-success">
-                                                Banana Leaf
+                                                Yes (Banana Leaf)
                                             </span>
                                         <?php else: ?>
                                             <span class="badge bg-secondary-subtle text-secondary">
-                                                Non-Banana Leaf
+                                                No
                                             </span>
                                         <?php endif; ?>
                                     </td>
@@ -325,7 +317,7 @@ $queryString = http_build_query([
                         <?php else: ?>
 
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-4">
+                                <td colspan="8" class="text-center text-muted py-4">
                                     No scan records found.
                                 </td>
                             </tr>
@@ -375,7 +367,6 @@ $queryString = http_build_query([
             </div>
 
             <footer class="dashboard-footer">
-                BananaQ Business Intelligence &copy; <?php echo date("Y"); ?>
             </footer>
 
         </section>
@@ -386,5 +377,6 @@ $queryString = http_build_query([
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 
+<script src="assets/js/script.js"></script>
 </body>
 </html>

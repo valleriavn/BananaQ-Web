@@ -1,4 +1,3 @@
-
 <?php
 require_once __DIR__ . "/config/database.php";
 
@@ -16,17 +15,17 @@ $params = [];
 
 if ($search !== "") {
     $conditions[] = "(
-        session_id LIKE :search
-        OR owner_id LIKE :search
+        us.session_id LIKE :search
+        OR us.owner_id LIKE :search
     )";
 
     $params["search"] = "%$search%";
 }
 
 if ($status === "active") {
-    $conditions[] = "is_active = 1";
+    $conditions[] = "us.is_active = 1";
 } elseif ($status === "ended") {
-    $conditions[] = "is_active = 0";
+    $conditions[] = "us.is_active = 0";
 }
 
 $whereSQL = count($conditions) > 0
@@ -47,7 +46,7 @@ $endedSessions = $totalSessions - $activeSessions;
 // Count filtered records
 $countQuery = $pdo->prepare("
     SELECT COUNT(*)
-    FROM user_sessions
+    FROM user_sessions us
     $whereSQL
 ");
 
@@ -68,18 +67,19 @@ $sql = "
         us.last_active_at,
         us.ended_at,
         us.is_active,
-        COUNT(s.scan_id) AS total_scans
+        (
+            SELECT COUNT(*)
+            FROM scans s
+            WHERE TRIM(s.session_id) = TRIM(us.session_id)
+               OR (
+                   (s.session_id IS NULL OR TRIM(s.session_id) = '')
+                   AND us.owner_id IS NOT NULL
+                   AND TRIM(us.owner_id) <> ''
+                   AND TRIM(s.owner_id) = TRIM(us.owner_id)
+               )
+        ) AS total_scans
     FROM user_sessions us
-    LEFT JOIN scans s
-        ON us.session_id = s.session_id
     $whereSQL
-    GROUP BY
-        us.session_id,
-        us.owner_id,
-        us.started_at,
-        us.last_active_at,
-        us.ended_at,
-        us.is_active
     ORDER BY us.started_at DESC
     LIMIT $recordsPerPage OFFSET $offset
 ";
@@ -110,7 +110,7 @@ $queryString = http_build_query([
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css"
           rel="stylesheet">
 
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" type="image/png" href="assets/img/logo.png"><link rel="stylesheet" href="assets/css/style.css">
 </head>
 
 <body>
@@ -123,19 +123,7 @@ $queryString = http_build_query([
     <!-- Main Content -->
     <main class="main-content">
 
-        <header class="topbar">
-            <div>
-                <h4 class="mb-1">User Sessions</h4>
-                <p class="text-muted mb-0">
-                    View and analyze BananaQ application sessions.
-                </p>
-            </div>
-
-            <div class="topbar-date">
-                <i class="bi bi-calendar3"></i>
-                <?php echo date("F d, Y"); ?>
-            </div>
-        </header>
+        <?php include __DIR__ . "/includes/topbar.php"; ?>
 
         <section class="dashboard-content">
 
@@ -242,7 +230,7 @@ $queryString = http_build_query([
                 <!-- Records Table -->
                 <div class="table-responsive">
 
-                    <table class="table align-middle">
+                    <table class="table align-middle text-nowrap">
 
                         <thead>
                             <tr>
@@ -252,6 +240,7 @@ $queryString = http_build_query([
                                 <th>Last Active</th>
                                 <th>Ended At</th>
                                 <th>Total Scans</th>
+                                <th>Is Active</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
@@ -311,8 +300,20 @@ $queryString = http_build_query([
 
                                     <td>
                                         <?php echo number_format(
-                                            $session["total_scans"]
+                                            (int) $session["total_scans"]
                                         ); ?>
+                                    </td>
+
+                                    <td>
+                                        <?php if ($session["is_active"]): ?>
+                                            <span class="badge bg-success-subtle text-success">
+                                                Yes (1)
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="badge bg-secondary-subtle text-secondary">
+                                                No (0)
+                                            </span>
+                                        <?php endif; ?>
                                     </td>
 
                                     <td>
@@ -334,7 +335,7 @@ $queryString = http_build_query([
                         <?php else: ?>
 
                             <tr>
-                                <td colspan="7" class="text-center text-muted py-4">
+                                <td colspan="8" class="text-center text-muted py-4">
                                     No user sessions found.
                                 </td>
                             </tr>
@@ -396,5 +397,6 @@ $queryString = http_build_query([
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 
+<script src="assets/js/script.js"></script>
 </body>
 </html>

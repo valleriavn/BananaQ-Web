@@ -1,4 +1,3 @@
-
 <?php
 require_once __DIR__ . "/config/database.php";
 
@@ -84,6 +83,7 @@ $sql = "
     SELECT
         feedback_id,
         scan_id,
+        owner_id,
         accuracy_rating,
         comments,
         submitted_at
@@ -119,7 +119,7 @@ $queryString = http_build_query([
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css"
           rel="stylesheet">
 
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" type="image/png" href="assets/img/logo.png"><link rel="stylesheet" href="assets/css/style.css">
 </head>
 
 <body>
@@ -132,19 +132,7 @@ $queryString = http_build_query([
     <!-- Main Content -->
     <main class="main-content">
 
-        <header class="topbar">
-            <div>
-                <h4 class="mb-1">Feedback</h4>
-                <p class="text-muted mb-0">
-                    View and analyze feedback submitted through BananaQ.
-                </p>
-            </div>
-
-            <div class="topbar-date">
-                <i class="bi bi-calendar3"></i>
-                <?php echo date("F d, Y"); ?>
-            </div>
-        </header>
+        <?php include __DIR__ . "/includes/topbar.php"; ?>
 
         <section class="dashboard-content">
 
@@ -260,9 +248,11 @@ $queryString = http_build_query([
                             <tr>
                                 <th>Feedback ID</th>
                                 <th>Scan ID</th>
+                                <th>Owner ID</th>
                                 <th>Accuracy Rating</th>
                                 <th>Comments</th>
                                 <th>Submitted At</th>
+                                <th>Manage</th>
                             </tr>
                         </thead>
 
@@ -287,6 +277,14 @@ $queryString = http_build_query([
                                             <?php echo htmlspecialchars(
                                                 substr($feedback["scan_id"], 0, 8)
                                             ); ?>...
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="text-muted">
+                                            <?php echo htmlspecialchars(
+                                                $feedback["owner_id"] ?? "N/A"
+                                            ); ?>
                                         </span>
                                     </td>
 
@@ -333,6 +331,12 @@ $queryString = http_build_query([
                                         ); ?>
                                     </td>
 
+                                    <td>
+                                        <a class="btn btn-sm btn-outline-success" href="data.php?type=feedback&amp;edit=<?php echo urlencode($feedback["feedback_id"]); ?>#editor" aria-label="Edit feedback">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </a>
+                                    </td>
+
                                 </tr>
 
                             <?php endforeach; ?>
@@ -340,7 +344,7 @@ $queryString = http_build_query([
                         <?php else: ?>
 
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-4">
+                                <td colspan="7" class="text-center text-muted py-4">
                                     No feedback records found.
                                 </td>
                             </tr>
@@ -391,7 +395,6 @@ $queryString = http_build_query([
             </div>
 
             <footer class="dashboard-footer">
-                BananaQ Business Intelligence &copy; <?php echo date("Y"); ?>
             </footer>
 
         </section>
@@ -402,5 +405,6 @@ $queryString = http_build_query([
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 
+<script src="assets/js/script.js"></script>
 </body>
 </html>
