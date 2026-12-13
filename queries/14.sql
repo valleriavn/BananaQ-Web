@@ -1,0 +1,8 @@
+CREATE USER 'bananaq_app'@'192.168.1.150'
+IDENTIFIED BY 'BananaQ04.';
+
+GRANT SELECT, INSERT, UPDATE, DELETE
+ON bananaq_bi.*
+TO 'bananaq_app'@'192.168.1.150';
+
+FLUSH PRIVILEGES;

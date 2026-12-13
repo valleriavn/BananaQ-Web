@@ -1,0 +1,1 @@
+SHOW GRANTS FOR 'bananaq_bi_app'@'127.0.0.1';
