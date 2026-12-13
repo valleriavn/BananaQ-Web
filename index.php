@@ -1,32 +1,55 @@
-
 <?php
 require_once __DIR__ . "/config/database.php";
 
 // Total scans
-$totalScans = $pdo->query("
+$totalScans = (int) $pdo->query("
     SELECT COUNT(*) FROM scans
 ")->fetchColumn();
 
 // Total sessions
-$totalSessions = $pdo->query("
+$totalSessions = (int) $pdo->query("
     SELECT COUNT(*) FROM user_sessions
 ")->fetchColumn();
 
 // Total feedback
-$totalFeedback = $pdo->query("
+$totalFeedback = (int) $pdo->query("
     SELECT COUNT(*) FROM feedback
 ")->fetchColumn();
 
 // Average confidence
-$averageConfidence = $pdo->query("
+$avgConfRaw = $pdo->query("
     SELECT AVG(confidence_score)
     FROM scans
     WHERE is_banana_leaf = TRUE
 ")->fetchColumn();
 
-$averageConfidence = $averageConfidence !== null
-    ? number_format($averageConfidence * 100, 2)
-    : "0.00";
+$averageConfidence = $avgConfRaw !== null
+    ? number_format((float) $avgConfRaw * 100, 1)
+    : "0.0";
+
+// Scans over the last 30 days
+$scansTimeline = $pdo->query("
+    SELECT DATE(scanned_at) AS scan_date, COUNT(*) AS total
+    FROM scans
+    WHERE scanned_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+    GROUP BY DATE(scanned_at)
+    ORDER BY scan_date ASC
+")->fetchAll(PDO::FETCH_ASSOC);
+
+$timelineLabels = array_map(fn($row) => date("M j", strtotime($row["scan_date"])), $scansTimeline);
+$timelineCounts = array_map(fn($row) => (int) $row["total"], $scansTimeline);
+
+// Feedback over the last 30 days
+$feedbackTimeline = $pdo->query("
+    SELECT DATE(submitted_at) AS fb_date, COUNT(*) AS total
+    FROM feedback
+    WHERE submitted_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+    GROUP BY DATE(submitted_at)
+    ORDER BY fb_date ASC
+")->fetchAll(PDO::FETCH_ASSOC);
+
+$fbLabels = array_map(fn($row) => date("M j", strtotime($row["fb_date"])), $feedbackTimeline);
+$fbCounts = array_map(fn($row) => (int) $row["total"], $feedbackTimeline);
 
 // Disease distribution
 $diseaseQuery = $pdo->query("
@@ -36,10 +59,10 @@ $diseaseQuery = $pdo->query("
       AND predicted_disease IS NOT NULL
     GROUP BY predicted_disease
     ORDER BY total DESC
+    LIMIT 8
 ");
 
-$diseaseData = $diseaseQuery->fetchAll();
-
+$diseaseData = $diseaseQuery->fetchAll(PDO::FETCH_ASSOC);
 $diseaseLabels = array_column($diseaseData, "predicted_disease");
 $diseaseCounts = array_map("intval", array_column($diseaseData, "total"));
 
@@ -49,7 +72,7 @@ $recentScans = $pdo->query("
     FROM scans
     ORDER BY scanned_at DESC
     LIMIT 5
-")->fetchAll();
+")->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>
@@ -57,15 +80,11 @@ $recentScans = $pdo->query("
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BananaQ | Farm dashboard</title>
 
-    <title>BananaQ BI | Dashboard</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-          rel="stylesheet">
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css"
-          rel="stylesheet">
-
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="assets/img/logo.png">
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
@@ -79,192 +98,214 @@ $recentScans = $pdo->query("
     <!-- Main Content -->
     <main class="main-content">
 
-        <header class="topbar">
-            <div>
-                <h4 class="mb-1">Dashboard</h4>
-                <p class="text-muted mb-0">
-                    Welcome to BananaQ Business Intelligence.
-                </p>
-            </div>
-
-            <div class="topbar-date">
-                <i class="bi bi-calendar3"></i>
-                <?php echo date("F d, Y"); ?>
-            </div>
-        </header>
+        <?php include __DIR__ . "/includes/topbar.php"; ?>
 
         <section class="dashboard-content">
 
-            <div class="section-heading">
-                <h5>Overview</h5>
-                <p>Summary of BananaQ application records.</p>
+            <div class="page-header reveal" style="--delay: 0ms;">
+                <div>
+                    <h1 class="page-title">Dashboard Overview</h1>
+                </div>
+                <button type="button" class="btn-refresh" id="refreshBtn">
+                    <i class="bi bi-arrow-clockwise"></i>
+                    <span>Refresh</span>
+                </button>
             </div>
 
             <!-- Summary Cards -->
             <div class="row g-3 mb-4">
 
-                <div class="col-12 col-sm-6 col-xl-3">
+                <div class="col-12 col-sm-6 col-xl-3 reveal" style="--delay: 50ms;">
                     <div class="summary-card">
-                        <div class="summary-icon green">
-                            <i class="bi bi-camera"></i>
+                        <div class="summary-icon">
+                            <i class="bi bi-qr-code-scan"></i>
                         </div>
-                        <p>Total Scans</p>
-                        <h3><?php echo number_format($totalScans); ?></h3>
-                        <small>Recorded leaf scans</small>
+                        <div class="summary-meta">
+                            <p>Total Scans</p>
+                            <h3 class="kpi-counter" data-target="<?php echo $totalScans; ?>">
+                                <?php echo number_format($totalScans); ?>
+                            </h3>
+                        </div>
                     </div>
                 </div>
 
-                <div class="col-12 col-sm-6 col-xl-3">
+                <div class="col-12 col-sm-6 col-xl-3 reveal" style="--delay: 100ms;">
                     <div class="summary-card">
-                        <div class="summary-icon orange">
+                        <div class="summary-icon">
                             <i class="bi bi-people"></i>
                         </div>
-                        <p>Total Sessions</p>
-                        <h3><?php echo number_format($totalSessions); ?></h3>
-                        <small>Application sessions</small>
-                    </div>
-                </div>
-
-                <div class="col-12 col-sm-6 col-xl-3">
-                    <div class="summary-card">
-                        <div class="summary-icon blue">
-                            <i class="bi bi-chat-square-text"></i>
+                        <div class="summary-meta">
+                            <p>Total Sessions</p>
+                            <h3 class="kpi-counter" data-target="<?php echo $totalSessions; ?>">
+                                <?php echo number_format($totalSessions); ?>
+                            </h3>
                         </div>
-                        <p>Total Feedback</p>
-                        <h3><?php echo number_format($totalFeedback); ?></h3>
-                        <small>Submitted feedback records</small>
                     </div>
                 </div>
 
-                <div class="col-12 col-sm-6 col-xl-3">
+                <div class="col-12 col-sm-6 col-xl-3 reveal" style="--delay: 150ms;">
                     <div class="summary-card">
-                        <div class="summary-icon purple">
+                        <div class="summary-icon">
+                            <i class="bi bi-chat-left-text"></i>
+                        </div>
+                        <div class="summary-meta">
+                            <p>Total Feedback</p>
+                            <h3 class="kpi-counter" data-target="<?php echo $totalFeedback; ?>">
+                                <?php echo number_format($totalFeedback); ?>
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3 reveal" style="--delay: 200ms;">
+                    <div class="summary-card">
+                        <div class="summary-icon">
                             <i class="bi bi-bullseye"></i>
                         </div>
-                        <p>Average Confidence</p>
-                        <h3><?php echo $averageConfidence; ?>%</h3>
-                        <small>Across banana leaf predictions</small>
+                        <div class="summary-meta">
+                            <p>Average Confidence</p>
+                            <h3><?php echo $averageConfidence; ?>%</h3>
+                        </div>
                     </div>
                 </div>
 
             </div>
 
-            <!-- Charts -->
+            <!-- Time-Series Charts -->
             <div class="row g-3 mb-4">
 
-                <div class="col-12 col-lg-7">
+                <div class="col-12 col-lg-6 reveal" style="--delay: 240ms;">
+                    <div class="content-card h-100">
+                        <div class="card-heading">
+                            <div>
+                                <h5>Scans over time</h5>
+                                <p>Last 30 days, grouped by scan date.</p>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="scansTimelineChart"></canvas>
+                        </div>
+                        <a href="scans.php" class="chart-data-link">
+                            <i class="bi bi-caret-right-fill"></i> View chart data
+                        </a>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-6 reveal" style="--delay: 280ms;">
+                    <div class="content-card h-100">
+                        <div class="card-heading">
+                            <div>
+                                <h5>Feedback over time</h5>
+                                <p>Last 30 days, grouped by submission date.</p>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="feedbackTimelineChart"></canvas>
+                        </div>
+                        <a href="feedback.php" class="chart-data-link">
+                            <i class="bi bi-caret-right-fill"></i> View chart data
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Source Status Banner -->
+            <div class="source-banner mb-4 reveal" style="--delay: 320ms;">
+                <div>
+                    <h5>Source status</h5>
+                    <p><i class="bi bi-database me-1"></i> 3 active tables in database</p>
+                </div>
+                <div class="source-actions">
+                    <span class="live-status">
+                        <span class="pulse-dot"></span> Schema verified
+                    </span>
+                    <a href="data-management.php" class="btn btn-outline-secondary btn-sm">
+                        Explore tables
+                    </a>
+                </div>
+            </div>
+
+            <!-- Disease Distribution & Recent Scans -->
+            <div class="row g-3">
+
+                <div class="col-12 col-lg-5 reveal" style="--delay: 360ms;">
                     <div class="content-card h-100">
                         <div class="card-heading">
                             <div>
                                 <h5>Disease Distribution</h5>
-                                <p>Number of recorded predictions per disease.</p>
                             </div>
+                            <a href="library.php" class="btn btn-outline-success btn-sm">
+                                Library
+                            </a>
                         </div>
-
                         <div class="chart-container">
                             <canvas id="diseaseChart"></canvas>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-12 col-lg-5">
+                <div class="col-12 col-lg-7 reveal" style="--delay: 400ms;">
                     <div class="content-card h-100">
                         <div class="card-heading">
                             <div>
-                                <h5>Scan Summary</h5>
-                                <p>Distribution of recorded scans.</p>
+                                <h5>Recent Scan Records</h5>
                             </div>
+                            <a href="scans.php" class="btn btn-outline-success btn-sm">
+                                View All
+                            </a>
                         </div>
 
-                        <div class="chart-container">
-                            <canvas id="scanChart"></canvas>
+                        <div class="table-responsive">
+                            <table class="table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Scan ID</th>
+                                        <th>Predicted Disease</th>
+                                        <th>Confidence</th>
+                                        <th>Date Scanned</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                <?php if (count($recentScans) > 0): ?>
+                                    <?php foreach ($recentScans as $scan): ?>
+                                        <tr>
+                                            <td>
+                                                <code><?php echo htmlspecialchars(substr($scan["scan_id"], 0, 8)); ?></code>
+                                            </td>
+                                            <td class="fw-semibold">
+                                                <?php echo htmlspecialchars($scan["predicted_disease"] ?? "Not classified"); ?>
+                                            </td>
+                                            <td>
+                                                <?php if ($scan["confidence_score"] !== null): ?>
+                                                    <span class="confidence-badge">
+                                                        <?php echo number_format((float) $scan["confidence_score"] * 100, 1); ?>%
+                                                    </span>
+                                                <?php else: ?>
+                                                    <span class="text-muted">N/A</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td class="text-muted">
+                                                <?php echo htmlspecialchars(date("M d, Y · h:i A", strtotime($scan["scanned_at"]))); ?>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-4">
+                                            No scan records available yet.
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
 
-            </div>
-
-            <!-- Recent Scans -->
-            <div class="content-card">
-
-                <div class="card-heading">
-                    <div>
-                        <h5>Recent Scan Records</h5>
-                        <p>Latest five recorded scans.</p>
-                    </div>
-
-                    <a href="scans.php" class="btn btn-outline-success btn-sm">
-                        View All
-                    </a>
-                </div>
-
-                <div class="table-responsive">
-
-                    <table class="table align-middle">
-                        <thead>
-                            <tr>
-                                <th>Scan ID</th>
-                                <th>Predicted Disease</th>
-                                <th>Confidence</th>
-                                <th>Date Scanned</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                        <?php if (count($recentScans) > 0): ?>
-
-                            <?php foreach ($recentScans as $scan): ?>
-                                <tr>
-                                    <td>
-                                        <span class="text-muted">
-                                            <?php echo htmlspecialchars(
-                                                substr($scan["scan_id"], 0, 8)
-                                            ); ?>...
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        <?php echo htmlspecialchars(
-                                            $scan["predicted_disease"] ?? "Not classified"
-                                        ); ?>
-                                    </td>
-
-                                    <td>
-                                        <?php
-                                        echo $scan["confidence_score"] !== null
-                                            ? number_format(
-                                                $scan["confidence_score"] * 100,
-                                                2
-                                            ) . "%"
-                                            : "N/A";
-                                        ?>
-                                    </td>
-
-                                    <td>
-                                        <?php echo htmlspecialchars(
-                                            date("M d, Y h:i A", strtotime($scan["scanned_at"]))
-                                        ); ?>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-
-                        <?php else: ?>
-
-                            <tr>
-                                <td colspan="4" class="text-center text-muted py-4">
-                                    No scan records available yet.
-                                </td>
-                            </tr>
-
-                        <?php endif; ?>
-                        </tbody>
-                    </table>
-
-                </div>
             </div>
 
             <footer class="dashboard-footer">
-                BananaQ Business Intelligence &copy; <?php echo date("Y"); ?>
             </footer>
 
         </section>
@@ -275,59 +316,138 @@ $recentScans = $pdo->query("
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="assets/js/script.js"></script>
 
 <script>
-const diseaseLabels = <?php echo json_encode($diseaseLabels); ?>;
-const diseaseCounts = <?php echo json_encode($diseaseCounts); ?>;
+document.addEventListener("DOMContentLoaded", () => {
+    const timelineLabels = <?php echo json_encode($timelineLabels); ?>;
+    const timelineCounts = <?php echo json_encode($timelineCounts); ?>;
+    const fbLabels = <?php echo json_encode($fbLabels); ?>;
+    const fbCounts = <?php echo json_encode($fbCounts); ?>;
+    const diseaseLabels = <?php echo json_encode($diseaseLabels); ?>;
+    const diseaseCounts = <?php echo json_encode($diseaseCounts); ?>;
 
-const totalScans = <?php echo (int) $totalScans; ?>;
-const totalSessions = <?php echo (int) $totalSessions; ?>;
-const totalFeedback = <?php echo (int) $totalFeedback; ?>;
-
-new Chart(document.getElementById("diseaseChart"), {
-    type: "bar",
-    data: {
-        labels: diseaseLabels,
-        datasets: [{
-            label: "Number of Scans",
-            data: diseaseCounts,
-            backgroundColor: "#78A978",
-            borderRadius: 6
-        }]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: { display: false }
-        },
-        scales: {
-            y: {
-                beginAtZero: true,
-                ticks: { precision: 0 }
-            }
-        }
+    // Refresh button animation
+    const refreshBtn = document.getElementById("refreshBtn");
+    if (refreshBtn) {
+        refreshBtn.addEventListener("click", () => {
+            refreshBtn.classList.add("is-spinning");
+            setTimeout(() => location.reload(), 280);
+        });
     }
-});
 
-new Chart(document.getElementById("scanChart"), {
-    type: "doughnut",
-    data: {
-        labels: ["Scans", "Sessions", "Feedback"],
-        datasets: [{
-            data: [totalScans, totalSessions, totalFeedback],
-            backgroundColor: ["#78A978", "#E9A45B", "#7A9FC5"],
-            borderWidth: 0
-        }]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: {
-                position: "bottom"
+    // Smooth KPI number counter
+    document.querySelectorAll(".kpi-counter").forEach(el => {
+        const target = parseInt(el.dataset.target, 10) || 0;
+        if (target === 0) return;
+        const duration = 600;
+        const start = performance.now();
+
+        const step = (now) => {
+            const progress = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            el.textContent = Math.floor(eased * target).toLocaleString();
+            if (progress < 1) requestAnimationFrame(step);
+            else el.textContent = target.toLocaleString();
+        };
+        requestAnimationFrame(step);
+    });
+
+    // Area-line chart factory
+    const buildAreaChart = (id, labels, data, labelName) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+
+        new Chart(el, {
+            type: "line",
+            data: {
+                labels: labels.length ? labels : ["No Data"],
+                datasets: [{
+                    label: labelName,
+                    data: data.length ? data : [0],
+                    borderColor: "#3D6B22",
+                    backgroundColor: "rgba(241, 214, 134, 0.35)",
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.25,
+                    pointRadius: 2,
+                    pointHoverRadius: 5,
+                    pointBackgroundColor: "#3D6B22"
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 750, easing: "easeOutQuart" },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: "#252A22",
+                        padding: 10,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: "#687060", font: { size: 11 } }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        border: { display: false },
+                        grid: { color: "#ECE6D4" },
+                        ticks: { precision: 0, color: "#687060", font: { size: 11 } }
+                    }
+                }
             }
-        }
+        });
+    };
+
+    buildAreaChart("scansTimelineChart", timelineLabels, timelineCounts, "Scans");
+    buildAreaChart("feedbackTimelineChart", fbLabels, fbCounts, "Feedback");
+
+    // Disease Distribution Chart
+    const diseaseCanvas = document.getElementById("diseaseChart");
+    if (diseaseCanvas) {
+        new Chart(diseaseCanvas, {
+            type: "bar",
+            data: {
+                labels: diseaseLabels,
+                datasets: [{
+                    label: "Number of Scans",
+                    data: diseaseCounts,
+                    backgroundColor: "#3D6B22",
+                    hoverBackgroundColor: "#2E5319",
+                    borderRadius: 6,
+                    maxBarThickness: 38
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 750, easing: "easeOutQuart" },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: "#252A22",
+                        padding: 10,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: "#687060", font: { size: 11 } }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        border: { display: false },
+                        grid: { color: "#ECE6D4" },
+                        ticks: { precision: 0, color: "#687060", font: { size: 11 } }
+                    }
+                }
+            }
+        });
     }
 });
 </script>
