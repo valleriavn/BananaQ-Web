@@ -1,42 +1,34 @@
-
 <?php
 $currentPage = basename($_SERVER["PHP_SELF"]);
+$navigation = [
+    ["index.php", "Dashboard"],
+    ["scans.php", "Scan Records"],
+    ["feedback.php", "Feedback"],
+    ["diseases.php", "Disease Library"],
+    ["data.php", "Data Management"],
+    ["sessions.php", "User Sessions"],
+];
 ?>
 
 <aside class="sidebar">
-
     <a class="skip-link" href="#main-content">Skip to content</a>
 
     <div class="brand">
         <div class="brand-icon">
             <img src="assets/img/logo.png" alt="BananaQ leaf logo">
         </div>
-
-        <div>
-            <h5>BananaQ</h5>
-        </div>
+        <div><h5>BananaQ</h5></div>
         <button type="button" class="menu-button" aria-controls="primary-nav" aria-expanded="false">Menu</button>
     </div>
 
     <div class="sidebar-label">MENU</div>
 
     <nav class="sidebar-nav navigation" id="primary-nav" aria-label="Dashboard">
-
-        <a href="index.php"
-           class="nav-link <?php echo $currentPage === 'index.php' ? 'active' : ''; ?>">
-            <span>Dashboard</span>
-        </a>
-
-        <a href="scans.php"
-           class="nav-link <?php echo $currentPage === 'scans.php' ? 'active' : ''; ?>">
-            <span>Scan Records</span>
-        </a>
-
-        <a href="feedback.php" class="nav-link <?php echo $currentPage === 'feedback.php' ? 'active' : ''; ?>"><span>Feedback</span></a>
-        <a href="diseases.php" class="nav-link <?php echo $currentPage === 'diseases.php' ? 'active' : ''; ?>"><span>Disease Library</span></a>
-        <a href="data.php" class="nav-link <?php echo $currentPage === 'data.php' ? 'active' : ''; ?>"><span>Data Management</span></a>
-        <a href="sessions.php" class="nav-link <?php echo $currentPage === 'sessions.php' ? 'active' : ''; ?>"><span>User Sessions</span></a>
-
+        <?php foreach ($navigation as [$href, $label]): ?>
+            <a href="<?= htmlspecialchars($href, ENT_QUOTES, "UTF-8") ?>" class="nav-link <?= $currentPage === $href ? "active" : "" ?>">
+                <span><?= htmlspecialchars($label, ENT_QUOTES, "UTF-8") ?></span>
+            </a>
+        <?php endforeach; ?>
     </nav>
 
     <div class="sidebar-bottom">
@@ -47,5 +39,4 @@ $currentPage = basename($_SERVER["PHP_SELF"]);
             </div>
         </div>
     </div>
-
 </aside>

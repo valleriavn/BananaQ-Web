@@ -165,7 +165,7 @@ textarea:focus-visible {
 }
 
 /* Disease Library (Book Open icon) */
-.sidebar-nav .nav-link[href*="library"]::after {
+.sidebar-nav .nav-link[href*="diseases"]::after {
     -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E");
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E");
 }
@@ -519,6 +519,46 @@ textarea:focus-visible {
     width: 100%;
 }
 
+.chart-filter {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin: 0 0 12px;
+}
+
+.chart-filter .form-label {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.chart-filter .form-select {
+    width: min(220px, 58vw);
+    border-color: var(--soft-border);
+    border-radius: 10px;
+    color: var(--deep-green);
+    font-size: 0.88rem;
+}
+
+.chart-filter-card {
+    flex: 0 0 auto;
+    gap: 7px;
+    margin: 0;
+}
+
+.chart-filter-card .form-label {
+    font-size: 0.78rem;
+}
+
+.chart-filter-card .form-select {
+    width: 150px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    font-size: 0.82rem;
+}
+
 .chart-data-link {
     display: inline-flex;
     align-items: center;
@@ -769,12 +809,12 @@ textarea:focus-visible {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 200px;
-    padding: 32px 38px;
+    min-height: 220px;
+    padding: clamp(26px, 4vw, 48px);
     overflow: hidden;
     border: 1px solid var(--soft-border);
     border-radius: 20px;
-    background: var(--light-yellow);
+    background: linear-gradient(115deg, #FBF1CE 0%, #F4E7B7 58%, #E6EFCF 100%);
 }
 
 .library-hero h1 {
@@ -792,21 +832,25 @@ textarea:focus-visible {
     margin-right: 4%;
     transform: rotate(-12deg);
     border-radius: 50%;
-    background: rgba(61, 107, 34, 0.12);
+    border: 1px solid rgba(61, 107, 34, 0.14);
+    background: rgba(255, 253, 247, 0.62);
     color: var(--banana-green);
     font-size: 3.8rem;
 }
 
-.disease-card { padding: 22px 26px; }
-.disease-title { display: flex; align-items: center; gap: 21px; padding-bottom: 20px; border-bottom: 1px solid var(--soft-border); }
-.disease-photo { flex: 0 0 196px; width: 196px; height: 142px; border-radius: 15px; background: var(--green-wash); object-fit: cover; }
+.disease-card { padding: clamp(18px, 2.4vw, 30px); transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+.disease-card:hover { border-color: #D8CCA8; box-shadow: 0 12px 30px rgba(30, 36, 27, 0.07); }
+.disease-title { display: flex; align-items: center; gap: 24px; padding-bottom: 22px; border-bottom: 1px solid var(--soft-border); }
+.disease-photo { flex: 0 0 220px; width: 220px; height: 156px; border-radius: 16px; background: var(--green-wash); object-fit: cover; }
 .disease-title h2, .healthy-card h2 { margin: 3px 0; color: var(--deep-green); font: 800 1.35rem/1.25 'Manrope', sans-serif; }
 .disease-title em { color: var(--muted); font-size: 0.86rem; }
-.disease-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; padding-top: 20px; }
+.disease-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; padding-top: 22px; }
+.disease-grid section { grid-column: span 3; padding: 15px 16px; border: 1px solid #EFE9DA; border-radius: 14px; background: #FFFEFA; }
+.disease-grid section:nth-child(3) { grid-column: span 6; }
 .disease-grid h3 { margin: 0 0 7px; color: var(--deep-green); font: 700 0.92rem/1.35 'Manrope', sans-serif; }
 .disease-grid h3 i { margin-right: 5px; color: var(--banana-green); }
 .disease-grid p, .healthy-card p { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.65; }
-.disease-grid .guidance { padding: 16px; border: 1px solid var(--soft-border); border-radius: 14px; background: var(--light-yellow); }
+.disease-grid .guidance { border-color: #E9DFAE; background: #FBF5DF; }
 .healthy-card { display: flex; gap: 18px; padding: 24px 28px; border: 1px solid rgba(61, 107, 34, 0.24); border-left: 5px solid var(--banana-yellow); border-radius: var(--radius-lg); background: var(--green-wash); }
 .healthy-icon { display: grid; place-items: center; flex: 0 0 46px; width: 46px; height: 46px; border: 1px solid var(--soft-border); border-radius: 50%; background: var(--surface); color: var(--deep-green); font-size: 1.4rem; }
 .healthy-card strong { display: block; margin: 12px 0 5px; color: var(--deep-green); font-size: 0.9rem; }
@@ -879,7 +923,22 @@ textarea:focus-visible {
     .sidebar-nav.open { display: flex; }
     .main-content { margin-left: 0; }
     .source-banner { flex-direction: column; align-items: flex-start; }
+    .chart-filter-card { align-items: flex-start; flex-direction: column; }
+    .disease-title { align-items: flex-start; gap: 16px; }
+    .disease-photo { flex-basis: 150px; width: 150px; height: 120px; }
+    .disease-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .disease-grid section, .disease-grid section:nth-child(3) { grid-column: 1 / -1; }
+}
+
+@media (max-width: 520px) {
+    .library-hero { min-height: 170px; padding: 24px; }
+    .library-hero h1 { font-size: 1.65rem; }
+    .hero-leaf { width: 72px; height: 72px; margin: 0; font-size: 2.4rem; }
+    .disease-title { flex-direction: column; }
+    .disease-photo { flex-basis: auto; width: 100%; height: 190px; }
     .disease-grid { grid-template-columns: 1fr; }
+    .disease-grid section, .disease-grid section:nth-child(3) { grid-column: auto; }
+    .healthy-card { padding: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

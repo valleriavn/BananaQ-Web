@@ -27,40 +27,106 @@ $averageConfidence = $avgConfRaw !== null
     ? number_format((float) $avgConfRaw * 100, 1)
     : "0.0";
 
-// Scans over the last 30 days
-$scansTimeline = $pdo->query("
+$firstActivityMonth = new DateTimeImmutable("2026-10-01");
+$lastActivityMonth = new DateTimeImmutable("2026-12-01");
+$defaultMonth = $firstActivityMonth->format("Y-m");
+$normalizeMonth = static function ($value) use ($firstActivityMonth, $lastActivityMonth, $defaultMonth): string {
+    if (!is_string($value) || !preg_match("/^\d{4}-(0[1-9]|1[0-2])$/", $value)) {
+        return $defaultMonth;
+    }
+    $month = DateTimeImmutable::createFromFormat("!Y-m-d", "$value-01");
+    return $month < $firstActivityMonth || $month > $lastActivityMonth
+        ? $defaultMonth
+        : $value;
+};
+
+$selectedScansMonth = $normalizeMonth($_GET["scans_month"] ?? $defaultMonth);
+$selectedFeedbackMonth = $normalizeMonth($_GET["feedback_month"] ?? $defaultMonth);
+$scansMonthStart = DateTimeImmutable::createFromFormat("!Y-m-d", "$selectedScansMonth-01");
+$scansNextMonthStart = $scansMonthStart->modify("first day of next month");
+$feedbackMonthStart = DateTimeImmutable::createFromFormat("!Y-m-d", "$selectedFeedbackMonth-01");
+$feedbackNextMonthStart = $feedbackMonthStart->modify("first day of next month");
+$scansMonthStartValue = $scansMonthStart->format("Y-m-d");
+$scansNextMonthStartValue = $scansNextMonthStart->format("Y-m-d");
+$feedbackMonthStartValue = $feedbackMonthStart->format("Y-m-d");
+$feedbackNextMonthStartValue = $feedbackNextMonthStart->format("Y-m-d");
+
+$monthOptions = [];
+for ($optionDate = $firstActivityMonth; $optionDate <= $lastActivityMonth; $optionDate = $optionDate->modify("+1 month")) {
+    $monthOptions[] = $optionDate;
+}
+
+$timelineQuery = $pdo->prepare("
     SELECT DATE(scanned_at) AS scan_date, COUNT(*) AS total
     FROM scans
-    WHERE scanned_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+    WHERE scanned_at >= :month_start AND scanned_at < :next_month_start
     GROUP BY DATE(scanned_at)
     ORDER BY scan_date ASC
-")->fetchAll(PDO::FETCH_ASSOC);
+");
+$timelineQuery->execute([
+    "month_start" => $scansMonthStartValue,
+    "next_month_start" => $scansNextMonthStartValue,
+]);
+$scansTimeline = $timelineQuery->fetchAll(PDO::FETCH_ASSOC);
 
-$timelineLabels = array_map(fn($row) => date("M j", strtotime($row["scan_date"])), $scansTimeline);
-$timelineCounts = array_map(fn($row) => (int) $row["total"], $scansTimeline);
+$scanCountsByWeek = [];
+foreach ($scansTimeline as $row) {
+    $week = intdiv((int) date("j", strtotime($row["scan_date"])) - 1, 7);
+    $scanCountsByWeek[$week] = ($scanCountsByWeek[$week] ?? 0) + (int) $row["total"];
+}
 
-// Feedback over the last 30 days
-$feedbackTimeline = $pdo->query("
+$feedbackQuery = $pdo->prepare("
     SELECT DATE(submitted_at) AS fb_date, COUNT(*) AS total
     FROM feedback
-    WHERE submitted_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+    WHERE submitted_at >= :month_start AND submitted_at < :next_month_start
     GROUP BY DATE(submitted_at)
     ORDER BY fb_date ASC
-")->fetchAll(PDO::FETCH_ASSOC);
+");
+$feedbackQuery->execute([
+    "month_start" => $feedbackMonthStartValue,
+    "next_month_start" => $feedbackNextMonthStartValue,
+]);
+$feedbackTimeline = $feedbackQuery->fetchAll(PDO::FETCH_ASSOC);
 
-$fbLabels = array_map(fn($row) => date("M j", strtotime($row["fb_date"])), $feedbackTimeline);
-$fbCounts = array_map(fn($row) => (int) $row["total"], $feedbackTimeline);
+$feedbackCountsByWeek = [];
+foreach ($feedbackTimeline as $row) {
+    $week = intdiv((int) date("j", strtotime($row["fb_date"])) - 1, 7);
+    $feedbackCountsByWeek[$week] = ($feedbackCountsByWeek[$week] ?? 0) + (int) $row["total"];
+}
+$timelineLabels = [];
+$timelineCounts = [];
+$fbLabels = [];
+$fbCounts = [];
+for ($week = 0; $week < 5; $week++) {
+    $weekStartDay = ($week * 7) + 1;
+    $weekLabel = null;
+    if ($weekStartDay <= (int) $scansMonthStart->format("t")) {
+        $weekEndDay = min($weekStartDay + 6, (int) $scansMonthStart->format("t"));
+        $weekLabel = sprintf("%s %d–%d", $scansMonthStart->format("M"), $weekStartDay, $weekEndDay);
+        $timelineLabels[] = $weekLabel;
+        $timelineCounts[] = $scanCountsByWeek[$week] ?? 0;
+    }
+    if ($weekStartDay <= (int) $feedbackMonthStart->format("t")) {
+        $weekEndDay = min($weekStartDay + 6, (int) $feedbackMonthStart->format("t"));
+        $fbLabels[] = sprintf("%s %d–%d", $feedbackMonthStart->format("M"), $weekStartDay, $weekEndDay);
+        $fbCounts[] = $feedbackCountsByWeek[$week] ?? 0;
+    }
+}
 
-// Disease distribution
-$diseaseQuery = $pdo->query("
+$diseaseQuery = $pdo->prepare("
     SELECT predicted_disease, COUNT(*) AS total
     FROM scans
-    WHERE is_banana_leaf = TRUE
+    WHERE scanned_at >= :month_start AND scanned_at < :next_month_start
+      AND is_banana_leaf = TRUE
       AND predicted_disease IS NOT NULL
     GROUP BY predicted_disease
     ORDER BY total DESC
     LIMIT 8
 ");
+$diseaseQuery->execute([
+    "month_start" => $scansMonthStartValue,
+    "next_month_start" => $scansNextMonthStartValue,
+]);
 
 $diseaseData = $diseaseQuery->fetchAll(PDO::FETCH_ASSOC);
 $diseaseLabels = array_column($diseaseData, "predicted_disease");
@@ -179,8 +245,18 @@ $recentScans = $pdo->query("
                         <div class="card-heading">
                             <div>
                                 <h5>Scans over time</h5>
-                                <p>Last 30 days, grouped by scan date.</p>
+                                <p>Weekly scan counts for <?= htmlspecialchars($scansMonthStart->format("F Y"), ENT_QUOTES, "UTF-8") ?>.</p>
                             </div>
+                            <form method="get" class="chart-filter chart-filter-card">
+                                <input type="hidden" name="feedback_month" value="<?= htmlspecialchars($selectedFeedbackMonth, ENT_QUOTES, "UTF-8") ?>">
+                                <label for="scansMonth" class="form-label">Month</label>
+                                <select class="form-select" id="scansMonth" name="scans_month" onchange="this.form.submit()">
+                                    <?php foreach ($monthOptions as $monthOption): ?>
+                                        <?php $monthValue = $monthOption->format("Y-m"); ?>
+                                        <option value="<?= htmlspecialchars($monthValue, ENT_QUOTES, "UTF-8") ?>" <?= $monthValue === $selectedScansMonth ? "selected" : "" ?>><?= htmlspecialchars($monthOption->format("F Y"), ENT_QUOTES, "UTF-8") ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </form>
                         </div>
                         <div class="chart-container">
                             <canvas id="scansTimelineChart"></canvas>
@@ -196,8 +272,18 @@ $recentScans = $pdo->query("
                         <div class="card-heading">
                             <div>
                                 <h5>Feedback over time</h5>
-                                <p>Last 30 days, grouped by submission date.</p>
+                                <p>Weekly feedback counts for <?= htmlspecialchars($feedbackMonthStart->format("F Y"), ENT_QUOTES, "UTF-8") ?>.</p>
                             </div>
+                            <form method="get" class="chart-filter chart-filter-card">
+                                <input type="hidden" name="scans_month" value="<?= htmlspecialchars($selectedScansMonth, ENT_QUOTES, "UTF-8") ?>">
+                                <label for="feedbackMonth" class="form-label">Month</label>
+                                <select class="form-select" id="feedbackMonth" name="feedback_month" onchange="this.form.submit()">
+                                    <?php foreach ($monthOptions as $monthOption): ?>
+                                        <?php $monthValue = $monthOption->format("Y-m"); ?>
+                                        <option value="<?= htmlspecialchars($monthValue, ENT_QUOTES, "UTF-8") ?>" <?= $monthValue === $selectedFeedbackMonth ? "selected" : "" ?>><?= htmlspecialchars($monthOption->format("F Y"), ENT_QUOTES, "UTF-8") ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </form>
                         </div>
                         <div class="chart-container">
                             <canvas id="feedbackTimelineChart"></canvas>
@@ -220,7 +306,7 @@ $recentScans = $pdo->query("
                     <span class="live-status">
                         <span class="pulse-dot"></span> Schema verified
                     </span>
-                    <a href="data-management.php" class="btn btn-outline-secondary btn-sm">
+                    <a href="data.php" class="btn btn-outline-secondary btn-sm">
                         Explore tables
                     </a>
                 </div>
@@ -235,11 +321,11 @@ $recentScans = $pdo->query("
                             <div>
                                 <h5>Disease Distribution</h5>
                             </div>
-                            <a href="library.php" class="btn btn-outline-success btn-sm">
+                            <a href="diseases.php" class="btn btn-outline-success btn-sm">
                                 Library
                             </a>
                         </div>
-                        <div class="chart-container">
+                        <div class="chart-container disease-chart-container">
                             <canvas id="diseaseChart"></canvas>
                         </div>
                     </div>
@@ -320,6 +406,13 @@ $recentScans = $pdo->query("
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+    const dashboardUrl = new URL(window.location.href);
+    if (dashboardUrl.searchParams.has("scans_month") || dashboardUrl.searchParams.has("feedback_month")) {
+        dashboardUrl.searchParams.delete("scans_month");
+        dashboardUrl.searchParams.delete("feedback_month");
+        window.history.replaceState(null, "", dashboardUrl.pathname + dashboardUrl.search + dashboardUrl.hash);
+    }
+
     const timelineLabels = <?php echo json_encode($timelineLabels); ?>;
     const timelineCounts = <?php echo json_encode($timelineCounts); ?>;
     const fbLabels = <?php echo json_encode($fbLabels); ?>;
@@ -425,25 +518,31 @@ document.addEventListener("DOMContentLoaded", () => {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                indexAxis: "y",
                 animation: { duration: 750, easing: "easeOutQuart" },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
                         backgroundColor: "#252A22",
                         padding: 10,
-                        cornerRadius: 8
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: (context) => ` ${context.parsed.x.toLocaleString()} scans`
+                        }
                     }
                 },
                 scales: {
                     x: {
-                        grid: { display: false },
-                        ticks: { color: "#687060", font: { size: 11 } }
-                    },
-                    y: {
                         beginAtZero: true,
                         border: { display: false },
                         grid: { color: "#ECE6D4" },
-                        ticks: { precision: 0, color: "#687060", font: { size: 11 } }
+                        ticks: { precision: 0, color: "#687060", font: { size: 11 } },
+                        title: { display: true, text: "Number of scans", color: "#687060", font: { size: 11, weight: "600" } }
+                    },
+                    y: {
+                        border: { display: false },
+                        grid: { display: false },
+                        ticks: { color: "#4B5445", font: { size: 11, weight: "500" }, autoSkip: false }
                     }
                 }
             }

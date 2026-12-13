@@ -1,11 +1,11 @@
 
 <?php
 
-$host = "172.20.10.12";
+$host = "127.0.0.1";
 $port = "3306";
 $dbname = "bananaq_bi";
-$username = "bananaq_app";
-$password = "BananaQ04.";
+$username = "bananaq_bi_app";
+$password = "BananaQ0201.";
 
 try {
 
