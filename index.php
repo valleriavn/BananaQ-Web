@@ -69,10 +69,9 @@ $timelineQuery->execute([
 ]);
 $scansTimeline = $timelineQuery->fetchAll(PDO::FETCH_ASSOC);
 
-$scanCountsByWeek = [];
+$scanCountsByDate = [];
 foreach ($scansTimeline as $row) {
-    $week = intdiv((int) date("j", strtotime($row["scan_date"])) - 1, 7);
-    $scanCountsByWeek[$week] = ($scanCountsByWeek[$week] ?? 0) + (int) $row["total"];
+    $scanCountsByDate[$row["scan_date"]] = (int) $row["total"];
 }
 
 $feedbackQuery = $pdo->prepare("
@@ -88,29 +87,28 @@ $feedbackQuery->execute([
 ]);
 $feedbackTimeline = $feedbackQuery->fetchAll(PDO::FETCH_ASSOC);
 
-$feedbackCountsByWeek = [];
+$feedbackCountsByDate = [];
 foreach ($feedbackTimeline as $row) {
-    $week = intdiv((int) date("j", strtotime($row["fb_date"])) - 1, 7);
-    $feedbackCountsByWeek[$week] = ($feedbackCountsByWeek[$week] ?? 0) + (int) $row["total"];
+    $feedbackCountsByDate[$row["fb_date"]] = (int) $row["total"];
 }
 $timelineLabels = [];
 $timelineCounts = [];
 $fbLabels = [];
 $fbCounts = [];
-for ($week = 0; $week < 5; $week++) {
-    $weekStartDay = ($week * 7) + 1;
-    $weekLabel = null;
-    if ($weekStartDay <= (int) $scansMonthStart->format("t")) {
-        $weekEndDay = min($weekStartDay + 6, (int) $scansMonthStart->format("t"));
-        $weekLabel = sprintf("%s %d–%d", $scansMonthStart->format("M"), $weekStartDay, $weekEndDay);
-        $timelineLabels[] = $weekLabel;
-        $timelineCounts[] = $scanCountsByWeek[$week] ?? 0;
-    }
-    if ($weekStartDay <= (int) $feedbackMonthStart->format("t")) {
-        $weekEndDay = min($weekStartDay + 6, (int) $feedbackMonthStart->format("t"));
-        $fbLabels[] = sprintf("%s %d–%d", $feedbackMonthStart->format("M"), $weekStartDay, $weekEndDay);
-        $fbCounts[] = $feedbackCountsByWeek[$week] ?? 0;
-    }
+$scanDate = $scansMonthStart;
+while ($scanDate < $scansNextMonthStart) {
+    $dateValue = $scanDate->format("Y-m-d");
+    $timelineLabels[] = $dateValue;
+    $timelineCounts[] = $scanCountsByDate[$dateValue] ?? 0;
+    $scanDate = $scanDate->modify("+1 day");
+}
+
+$feedbackDate = $feedbackMonthStart;
+while ($feedbackDate < $feedbackNextMonthStart) {
+    $dateValue = $feedbackDate->format("Y-m-d");
+    $fbLabels[] = $dateValue;
+    $fbCounts[] = $feedbackCountsByDate[$dateValue] ?? 0;
+    $feedbackDate = $feedbackDate->modify("+1 day");
 }
 
 $diseaseQuery = $pdo->prepare("
@@ -245,7 +243,7 @@ $recentScans = $pdo->query("
                         <div class="card-heading">
                             <div>
                                 <h5>Scans over time</h5>
-                                <p>Weekly scan counts for <?= htmlspecialchars($scansMonthStart->format("F Y"), ENT_QUOTES, "UTF-8") ?>.</p>
+                                <p>Daily scan counts for <?= htmlspecialchars($scansMonthStart->format("F Y"), ENT_QUOTES, "UTF-8") ?>.</p>
                             </div>
                             <form method="get" class="chart-filter chart-filter-card">
                                 <input type="hidden" name="feedback_month" value="<?= htmlspecialchars($selectedFeedbackMonth, ENT_QUOTES, "UTF-8") ?>">
@@ -272,7 +270,7 @@ $recentScans = $pdo->query("
                         <div class="card-heading">
                             <div>
                                 <h5>Feedback over time</h5>
-                                <p>Weekly feedback counts for <?= htmlspecialchars($feedbackMonthStart->format("F Y"), ENT_QUOTES, "UTF-8") ?>.</p>
+                                <p>Daily feedback counts for <?= htmlspecialchars($feedbackMonthStart->format("F Y"), ENT_QUOTES, "UTF-8") ?>.</p>
                             </div>
                             <form method="get" class="chart-filter chart-filter-card">
                                 <input type="hidden" name="scans_month" value="<?= htmlspecialchars($selectedScansMonth, ENT_QUOTES, "UTF-8") ?>">
@@ -446,8 +444,17 @@ document.addEventListener("DOMContentLoaded", () => {
         requestAnimationFrame(step);
     });
 
+    const formatTimelineDate = (value, includeYear = false) => {
+        const [year, month, day] = value.split("-").map(Number);
+        const options = includeYear
+            ? { month: "long", day: "numeric", year: "numeric" }
+            : { month: "short", day: "numeric" };
+        return new Intl.DateTimeFormat("en-US", options).format(new Date(year, month - 1, day));
+    };
+
     // Area-line chart factory
-    const buildAreaChart = (id, labels, data, labelName) => {
+    const buildAreaChart = (id, labels, data, labelName, drilldownPage = null) => {
+        const isDailyChart = drilldownPage !== null;
         const el = document.getElementById(id);
         if (!el) return;
 
@@ -465,6 +472,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     tension: 0.25,
                     pointRadius: 2,
                     pointHoverRadius: 5,
+                    pointHitRadius: isDailyChart ? 8 : 1,
                     pointBackgroundColor: "#3D6B22"
                 }]
             },
@@ -477,13 +485,30 @@ document.addEventListener("DOMContentLoaded", () => {
                     tooltip: {
                         backgroundColor: "#252A22",
                         padding: 10,
-                        cornerRadius: 8
+                        cornerRadius: 8,
+                        callbacks: {
+                            title: (items) => {
+                                if (!items.length) return "";
+                                return isDailyChart
+                                    ? formatTimelineDate(items[0].label, true)
+                                    : items[0].label;
+                            },
+                            label: (context) => `${labelName}: ${context.parsed.y.toLocaleString()}`
+                        }
                     }
                 },
                 scales: {
                     x: {
                         grid: { display: false },
-                        ticks: { color: "#687060", font: { size: 11 } }
+                        ticks: {
+                            color: "#687060",
+                            font: { size: 11 },
+                            maxTicksLimit: isDailyChart ? 7 : 6,
+                            callback(value) {
+                                const label = this.getLabelForValue(value);
+                                return isDailyChart ? formatTimelineDate(label) : label;
+                            }
+                        }
                     },
                     y: {
                         beginAtZero: true,
@@ -491,13 +516,28 @@ document.addEventListener("DOMContentLoaded", () => {
                         grid: { color: "#ECE6D4" },
                         ticks: { precision: 0, color: "#687060", font: { size: 11 } }
                     }
+                },
+                onClick: (_event, elements) => {
+                    if (!isDailyChart || !elements.length) return;
+                    const index = elements[0].index;
+                    if (data[index] > 0) {
+                        window.location.href = `${drilldownPage}?date=${encodeURIComponent(labels[index])}`;
+                    }
+                },
+                onHover: (event, elements) => {
+                    if (isDailyChart && event.native) {
+                        const point = elements[0];
+                        event.native.target.style.cursor = point && data[point.index] > 0
+                            ? "pointer"
+                            : "default";
+                    }
                 }
             }
         });
     };
 
-    buildAreaChart("scansTimelineChart", timelineLabels, timelineCounts, "Scans");
-    buildAreaChart("feedbackTimelineChart", fbLabels, fbCounts, "Feedback");
+    buildAreaChart("scansTimelineChart", timelineLabels, timelineCounts, "Scans", "scans.php");
+    buildAreaChart("feedbackTimelineChart", fbLabels, fbCounts, "Feedback", "feedback.php");
 
     // Disease Distribution Chart
     const diseaseCanvas = document.getElementById("diseaseChart");

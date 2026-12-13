@@ -6,6 +6,9 @@ $search = trim($_GET["search"] ?? "");
 
 // Rating filter
 $rating = trim($_GET["rating"] ?? "");
+$feedbackDate = $_GET["date"] ?? "";
+$dateFilterError = "";
+$feedbackDateLabel = "";
 
 $allowedRatings = [
     "Very Accurate",
@@ -59,6 +62,25 @@ if ($rating !== "") {
     $params["rating"] = $rating;
 }
 
+if ($feedbackDate !== "") {
+    if (
+        !is_string($feedbackDate)
+        || !preg_match("/^\d{4}-\d{2}-\d{2}$/", $feedbackDate)
+        || !checkdate((int) substr($feedbackDate, 5, 2), (int) substr($feedbackDate, 8, 2), (int) substr($feedbackDate, 0, 4))
+    ) {
+        $dateFilterError = "The selected feedback date is invalid.";
+        $conditions[] = "1 = 0";
+        $feedbackDate = "";
+    } else {
+        $dateStart = DateTimeImmutable::createFromFormat("!Y-m-d", $feedbackDate);
+        $dateEnd = $dateStart->modify("+1 day");
+        $conditions[] = "submitted_at >= :date_start AND submitted_at < :date_end";
+        $params["date_start"] = $dateStart->format("Y-m-d");
+        $params["date_end"] = $dateEnd->format("Y-m-d");
+        $feedbackDateLabel = $dateStart->format("F j, Y");
+    }
+}
+
 $whereSQL = count($conditions) > 0
     ? "WHERE " . implode(" AND ", $conditions)
     : "";
@@ -100,7 +122,8 @@ $feedbackRecords = $feedbackQuery->fetchAll();
 // Preserve filters when navigating pages
 $queryString = http_build_query([
     "search" => $search,
-    "rating" => $rating
+    "rating" => $rating,
+    "date" => $feedbackDate,
 ]);
 
 ?>
@@ -184,7 +207,7 @@ $queryString = http_build_query([
 
                 <div class="card-heading">
                     <div>
-                        <h5>Feedback Records</h5>
+                        <h5><?php echo $feedbackDateLabel !== "" ? "Feedback on " . htmlspecialchars($feedbackDateLabel, ENT_QUOTES, "UTF-8") : "Feedback Records"; ?></h5>
                         <p>
                             Showing <?php echo number_format($totalRecords); ?>
                             matching feedback records.
@@ -192,8 +215,17 @@ $queryString = http_build_query([
                     </div>
                 </div>
 
+                <?php if ($dateFilterError !== ""): ?>
+                    <div class="alert alert-danger" role="alert">
+                        <?php echo htmlspecialchars($dateFilterError, ENT_QUOTES, "UTF-8"); ?>
+                    </div>
+                <?php endif; ?>
+
                 <!-- Search and Filters -->
                 <form method="GET" action="feedback.php" class="row g-2 mb-4">
+                    <?php if ($feedbackDate !== ""): ?>
+                        <input type="hidden" name="date" value="<?php echo htmlspecialchars($feedbackDate, ENT_QUOTES, "UTF-8"); ?>">
+                    <?php endif; ?>
 
                     <div class="col-12 col-lg-5">
                         <input

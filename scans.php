@@ -7,6 +7,9 @@ $search = trim($_GET["search"] ?? "");
 // Filters
 $disease = trim($_GET["disease"] ?? "");
 $leafStatus = $_GET["leaf_status"] ?? "";
+$scanDate = $_GET["date"] ?? "";
+$dateFilterError = "";
+$scanDateLabel = "";
 
 // Pagination
 $recordsPerPage = 10;
@@ -31,6 +34,25 @@ if ($leafStatus === "banana") {
     $conditions[] = "is_banana_leaf = 1";
 } elseif ($leafStatus === "not_banana") {
     $conditions[] = "is_banana_leaf = 0";
+}
+
+if ($scanDate !== "") {
+    if (
+        !is_string($scanDate)
+        || !preg_match("/^\d{4}-\d{2}-\d{2}$/", $scanDate)
+        || !checkdate((int) substr($scanDate, 5, 2), (int) substr($scanDate, 8, 2), (int) substr($scanDate, 0, 4))
+    ) {
+        $dateFilterError = "The selected scan date is invalid.";
+        $conditions[] = "1 = 0";
+        $scanDate = "";
+    } else {
+        $dateStart = DateTimeImmutable::createFromFormat("!Y-m-d", $scanDate);
+        $dateEnd = $dateStart->modify("+1 day");
+        $conditions[] = "scanned_at >= :date_start AND scanned_at < :date_end";
+        $params["date_start"] = $dateStart->format("Y-m-d");
+        $params["date_end"] = $dateEnd->format("Y-m-d");
+        $scanDateLabel = $dateStart->format("F j, Y");
+    }
 }
 
 $whereSQL = count($conditions) > 0
@@ -92,7 +114,8 @@ $scans = $scanQuery->fetchAll();
 $queryString = http_build_query([
     "search" => $search,
     "disease" => $disease,
-    "leaf_status" => $leafStatus
+    "leaf_status" => $leafStatus,
+    "date" => $scanDate,
 ]);
 ?>
 
@@ -163,7 +186,7 @@ $queryString = http_build_query([
 
                 <div class="card-heading">
                     <div>
-                        <h5>All Scan Records</h5>
+                        <h5><?php echo $scanDateLabel !== "" ? "Scans on " . htmlspecialchars($scanDateLabel, ENT_QUOTES, "UTF-8") : "All Scan Records"; ?></h5>
                         <p>
                             Showing <?php echo number_format($totalRecords); ?>
                             matching records.
@@ -171,8 +194,17 @@ $queryString = http_build_query([
                     </div>
                 </div>
 
+                <?php if ($dateFilterError !== ""): ?>
+                    <div class="alert alert-danger" role="alert">
+                        <?php echo htmlspecialchars($dateFilterError, ENT_QUOTES, "UTF-8"); ?>
+                    </div>
+                <?php endif; ?>
+
                 <!-- Search and Filters -->
                 <form method="GET" action="scans.php" class="row g-2 mb-4">
+                    <?php if ($scanDate !== ""): ?>
+                        <input type="hidden" name="date" value="<?php echo htmlspecialchars($scanDate, ENT_QUOTES, "UTF-8"); ?>">
+                    <?php endif; ?>
 
                     <div class="col-12 col-lg-4">
                         <input
