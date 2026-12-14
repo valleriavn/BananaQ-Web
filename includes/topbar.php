@@ -6,6 +6,9 @@ $pageTitles = [
     "diseases.php" => "Disease Library",
     "data.php" => "Data Management",
     "sessions.php" => "User Sessions",
+    "sync.php" => "Data Sync",
+    "test_connection.php" => "MySQL Connection Test",
+    "test_supabase.php" => "Supabase Connection Test",
 ];
 $pageTitle = $pageTitles[$currentPage] ?? "Dashboard";
 ?>

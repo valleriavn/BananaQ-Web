@@ -113,6 +113,17 @@ textarea:focus-visible {
     gap: 4px;
 }
 
+.sidebar-group-title {
+    margin: 12px 14px 2px;
+    padding-top: 13px;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    color: rgba(255, 255, 255, 0.68);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
 .sidebar-nav .nav-link {
     position: relative;
     display: flex;
@@ -128,7 +139,6 @@ textarea:focus-visible {
     transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s var(--ease-smooth);
 }
 
-/* Crisp Lucide SVG Icons via CSS Mask (No sidebar.php edit required) */
 .sidebar-nav .nav-link::after {
     content: '';
     order: -1;
@@ -146,40 +156,49 @@ textarea:focus-visible {
     transition: transform 0.2s var(--ease-smooth), opacity 0.2s ease;
 }
 
-/* Dashboard (Home icon) */
 .sidebar-nav .nav-link[href*="index"]::after {
     -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/%3E%3Cpath d='M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E");
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/%3E%3Cpath d='M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3C/svg%3E");
 }
 
-/* Scan Records (Scan icon) */
 .sidebar-nav .nav-link[href*="scan"]::after {
     -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7V5a2 2 0 0 1 2-2h2'/%3E%3Cpath d='M17 3h2a2 2 0 0 1 2 2v2'/%3E%3Cpath d='M21 17v2a2 2 0 0 1-2 2h-2'/%3E%3Cpath d='M7 21H5a2 2 0 0 1-2-2v-2'/%3E%3Cpath d='M7 12h10'/%3E%3C/svg%3E");
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7V5a2 2 0 0 1 2-2h2'/%3E%3Cpath d='M17 3h2a2 2 0 0 1 2 2v2'/%3E%3Cpath d='M21 17v2a2 2 0 0 1-2 2h-2'/%3E%3Cpath d='M7 21H5a2 2 0 0 1-2-2v-2'/%3E%3Cpath d='M7 12h10'/%3E%3C/svg%3E");
 }
 
-/* Feedback (Message Circle icon) */
 .sidebar-nav .nav-link[href*="feedback"]::after {
     -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.9 20A9 9 0 1 0 4 16.1L2 22Z'/%3E%3C/svg%3E");
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7.9 20A9 9 0 1 0 4 16.1L2 22Z'/%3E%3C/svg%3E");
 }
 
-/* Disease Library (Book Open icon) */
 .sidebar-nav .nav-link[href*="diseases"]::after {
     -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E");
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E");
 }
 
-/* Data Management (Database icon) */
 .sidebar-nav .nav-link[href*="data"]::after {
     -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='12' cy='5' rx='9' ry='3'/%3E%3Cpath d='M3 5V19A9 3 0 0 0 21 19V5'/%3E%3Cpath d='M3 12A9 3 0 0 0 21 12'/%3E%3C/svg%3E");
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='12' cy='5' rx='9' ry='3'/%3E%3Cpath d='M3 5V19A9 3 0 0 0 21 19V5'/%3E%3Cpath d='M3 12A9 3 0 0 0 21 12'/%3E%3C/svg%3E");
 }
 
-/* User Sessions (Users icon) */
 .sidebar-nav .nav-link[href*="session"]::after {
     -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87'/%3E%3Cpath d='M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E");
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.87'/%3E%3Cpath d='M16 3.13a4 4 0 0 1 0 7.75'/%3E%3C/svg%3E");
+}
+
+.sidebar-nav .nav-link[href*="sync"]::after {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 7v5h-5'/%3E%3Cpath d='M4 17v-5h5'/%3E%3Cpath d='M5.64 9A7 7 0 0 1 17.5 6.5L20 12'/%3E%3Cpath d='M18.36 15A7 7 0 0 1 6.5 17.5L4 12'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 7v5h-5'/%3E%3Cpath d='M4 17v-5h5'/%3E%3Cpath d='M5.64 9A7 7 0 0 1 17.5 6.5L20 12'/%3E%3Cpath d='M18.36 15A7 7 0 0 1 6.5 17.5L4 12'/%3E%3C/svg%3E");
+}
+
+.sidebar-nav .nav-link[href*="test_connection"]::after {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='12' cy='5' rx='9' ry='3'/%3E%3Cpath d='M3 5v14a9 3 0 0 0 18 0V5'/%3E%3Cpath d='M3 12a9 3 0 0 0 18 0'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='12' cy='5' rx='9' ry='3'/%3E%3Cpath d='M3 5v14a9 3 0 0 0 18 0V5'/%3E%3Cpath d='M3 12a9 3 0 0 0 18 0'/%3E%3C/svg%3E");
+}
+
+.sidebar-nav .nav-link[href*="test_supabase"]::after {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E");
 }
 
 .sidebar-nav .nav-link:hover {
@@ -672,6 +691,210 @@ textarea:focus-visible {
     font-size: 0.79rem;
 }
 
+.sync-status-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 20px 22px;
+    border: 1px solid var(--soft-border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.sync-status-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 52px;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: var(--light-yellow);
+    color: var(--banana-green);
+    font-size: 1.55rem;
+}
+
+.sync-status-failed .sync-status-icon {
+    background: #F8E3DF;
+    color: #A33B31;
+}
+
+.sync-status-copy {
+    min-width: 0;
+    flex: 1;
+}
+
+.sync-status-copy p {
+    margin: 0 0 2px;
+    color: var(--muted);
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.sync-status-copy h2 {
+    margin: 0 0 2px;
+    font: 700 1.08rem/1.3 'Manrope', sans-serif;
+}
+
+.sync-status-copy span {
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.sync-status-badge,
+.sync-row-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    background: var(--green-wash);
+    color: var(--deep-green);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.sync-status-badge {
+    flex: 0 0 auto;
+    padding: 7px 12px;
+}
+
+.sync-status-failed .sync-status-badge,
+.sync-row-status.failed {
+    background: #F8E3DF;
+    color: #A33B31;
+}
+
+.sync-results-card {
+    padding: 0;
+    overflow: hidden;
+}
+
+.sync-results-card .card-heading {
+    margin: 0;
+    padding: 20px 22px 16px;
+}
+
+.sync-run-id {
+    flex: 0 0 auto;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: var(--light-yellow);
+    color: var(--deep-green);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.sync-results-table th:first-child,
+.sync-results-table td:first-child {
+    padding-left: 22px;
+}
+
+.sync-results-table th:last-child,
+.sync-results-table td:last-child {
+    padding-right: 22px;
+}
+
+.sync-table-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--charcoal);
+    font-weight: 600;
+}
+
+.sync-table-name i {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--light-yellow);
+    color: var(--banana-green);
+}
+
+.sync-row-status {
+    padding: 4px 9px;
+}
+
+.sync-error-details {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px solid #ECCBC5;
+    border-radius: var(--radius-md);
+    background: #FFF7F5;
+    color: #7E332C;
+    font-size: 0.82rem;
+}
+
+.delete-confirm-dialog {
+    width: min(420px, calc(100% - 32px));
+    padding: 0;
+    border: 1px solid var(--soft-border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--charcoal);
+    box-shadow: 0 18px 48px rgba(30, 36, 27, 0.2);
+}
+
+.delete-confirm-dialog::backdrop {
+    background: rgba(30, 36, 27, 0.45);
+}
+
+.delete-confirm-content {
+    padding: 24px;
+}
+
+.delete-confirm-label {
+    margin: 0 0 5px;
+    color: #8A433A;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.delete-confirm-content h2 {
+    margin: 0 0 8px;
+    font: 700 1.15rem/1.3 'Manrope', sans-serif;
+}
+
+.delete-confirm-content > p:not(.delete-confirm-label) {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.86rem;
+}
+
+.delete-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 22px;
+}
+
+.delete-confirm-actions button {
+    padding: 8px 13px;
+    border: 1px solid var(--soft-border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--charcoal);
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.delete-confirm-actions .delete-confirm-submit {
+    border-color: #8A433A;
+    background: #8A433A;
+    color: #FFFFFF;
+}
+
 .confidence-badge {
     display: inline-block;
     padding: 3px 9px;
@@ -939,6 +1162,21 @@ textarea:focus-visible {
     .disease-grid { grid-template-columns: 1fr; }
     .disease-grid section, .disease-grid section:nth-child(3) { grid-column: auto; }
     .healthy-card { padding: 20px; }
+    .sync-status-card {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+    .sync-status-icon {
+        flex-basis: 44px;
+        width: 44px;
+        height: 44px;
+    }
+    .sync-status-badge {
+        margin-left: 60px;
+    }
+    .sync-results-card .card-heading {
+        flex-direction: column;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

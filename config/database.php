@@ -27,6 +27,10 @@ try {
 
 } catch (PDOException $e) {
 
+    if (defined("BANANAQ_DB_TEST_MODE") && BANANAQ_DB_TEST_MODE) {
+        throw $e;
+    }
+
     error_log($e->getMessage());
     http_response_code(500);
     exit("Database connection failed.");

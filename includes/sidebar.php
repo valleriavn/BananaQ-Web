@@ -7,6 +7,11 @@ $navigation = [
     ["diseases.php", "Disease Library"],
     ["data.php", "Data Management"],
     ["sessions.php", "User Sessions"],
+    ["sync.php", "Data Sync"],
+];
+$systemChecks = [
+    ["test_connection.php", "MySQL Connection"],
+    ["test_supabase.php", "Supabase Connection"],
 ];
 ?>
 
@@ -23,8 +28,14 @@ $navigation = [
 
     <div class="sidebar-label">MENU</div>
 
-    <nav class="sidebar-nav navigation" id="primary-nav" aria-label="Dashboard">
+    <nav class="sidebar-nav navigation" id="primary-nav" aria-label="Main navigation">
         <?php foreach ($navigation as [$href, $label]): ?>
+            <a href="<?= htmlspecialchars($href, ENT_QUOTES, "UTF-8") ?>" class="nav-link <?= $currentPage === $href ? "active" : "" ?>">
+                <span><?= htmlspecialchars($label, ENT_QUOTES, "UTF-8") ?></span>
+            </a>
+        <?php endforeach; ?>
+        <span class="sidebar-group-title">System Checks</span>
+        <?php foreach ($systemChecks as [$href, $label]): ?>
             <a href="<?= htmlspecialchars($href, ENT_QUOTES, "UTF-8") ?>" class="nav-link <?= $currentPage === $href ? "active" : "" ?>">
                 <span><?= htmlspecialchars($label, ENT_QUOTES, "UTF-8") ?></span>
             </a>

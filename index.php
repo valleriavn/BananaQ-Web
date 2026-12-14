@@ -1,22 +1,18 @@
 <?php
 require_once __DIR__ . "/config/database.php";
 
-// Total scans
 $totalScans = (int) $pdo->query("
     SELECT COUNT(*) FROM scans
 ")->fetchColumn();
 
-// Total sessions
 $totalSessions = (int) $pdo->query("
     SELECT COUNT(*) FROM user_sessions
 ")->fetchColumn();
 
-// Total feedback
 $totalFeedback = (int) $pdo->query("
     SELECT COUNT(*) FROM feedback
 ")->fetchColumn();
 
-// Average confidence
 $avgConfRaw = $pdo->query("
     SELECT AVG(confidence_score)
     FROM scans
@@ -130,7 +126,6 @@ $diseaseData = $diseaseQuery->fetchAll(PDO::FETCH_ASSOC);
 $diseaseLabels = array_column($diseaseData, "predicted_disease");
 $diseaseCounts = array_map("intval", array_column($diseaseData, "total"));
 
-// Recent scans
 $recentScans = $pdo->query("
     SELECT scan_id, predicted_disease, confidence_score, scanned_at
     FROM scans
@@ -156,10 +151,8 @@ $recentScans = $pdo->query("
 
 <div class="dashboard-wrapper">
 
-    <!-- Sidebar -->
     <?php include __DIR__ . "/includes/sidebar.php"; ?>
 
-    <!-- Main Content -->
     <main class="main-content">
 
         <?php include __DIR__ . "/includes/topbar.php"; ?>
@@ -176,7 +169,6 @@ $recentScans = $pdo->query("
                 </button>
             </div>
 
-            <!-- Summary Cards -->
             <div class="row g-3 mb-4">
 
                 <div class="col-12 col-sm-6 col-xl-3 reveal" style="--delay: 50ms;">
@@ -235,7 +227,6 @@ $recentScans = $pdo->query("
 
             </div>
 
-            <!-- Time-Series Charts -->
             <div class="row g-3 mb-4">
 
                 <div class="col-12 col-lg-6 reveal" style="--delay: 240ms;">
@@ -294,7 +285,7 @@ $recentScans = $pdo->query("
 
             </div>
 
-            <!-- Source Status Banner -->
+
             <div class="source-banner mb-4 reveal" style="--delay: 320ms;">
                 <div>
                     <h5>Source status</h5>
@@ -310,7 +301,6 @@ $recentScans = $pdo->query("
                 </div>
             </div>
 
-            <!-- Disease Distribution & Recent Scans -->
             <div class="row g-3">
 
                 <div class="col-12 col-lg-5 reveal" style="--delay: 360ms;">
@@ -418,7 +408,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const diseaseLabels = <?php echo json_encode($diseaseLabels); ?>;
     const diseaseCounts = <?php echo json_encode($diseaseCounts); ?>;
 
-    // Refresh button animation
     const refreshBtn = document.getElementById("refreshBtn");
     if (refreshBtn) {
         refreshBtn.addEventListener("click", () => {
@@ -427,7 +416,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Smooth KPI number counter
     document.querySelectorAll(".kpi-counter").forEach(el => {
         const target = parseInt(el.dataset.target, 10) || 0;
         if (target === 0) return;
@@ -452,7 +440,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return new Intl.DateTimeFormat("en-US", options).format(new Date(year, month - 1, day));
     };
 
-    // Area-line chart factory
     const buildAreaChart = (id, labels, data, labelName, drilldownPage = null) => {
         const isDailyChart = drilldownPage !== null;
         const el = document.getElementById(id);
@@ -539,7 +526,6 @@ document.addEventListener("DOMContentLoaded", () => {
     buildAreaChart("scansTimelineChart", timelineLabels, timelineCounts, "Scans", "scans.php");
     buildAreaChart("feedbackTimelineChart", fbLabels, fbCounts, "Feedback", "feedback.php");
 
-    // Disease Distribution Chart
     const diseaseCanvas = document.getElementById("diseaseChart");
     if (diseaseCanvas) {
         new Chart(diseaseCanvas, {

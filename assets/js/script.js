@@ -47,4 +47,62 @@
         window.addEventListener('offline', updateStatus);
         updateStatus();
     }
+
+    const deleteForms = document.querySelectorAll('form[onsubmit*="confirm"]');
+    if (deleteForms.length) {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'delete-confirm-dialog';
+        dialog.setAttribute('aria-labelledby', 'delete-confirm-title');
+        dialog.setAttribute('aria-describedby', 'delete-confirm-description');
+        dialog.innerHTML = `
+            <div class="delete-confirm-content">
+                <p class="delete-confirm-label">Delete record</p>
+                <h2 id="delete-confirm-title">Are you sure?</h2>
+                <p id="delete-confirm-description">This permanently removes the record from Supabase and MySQL. Related records may also be removed.</p>
+                <div class="delete-confirm-actions">
+                    <button type="button" class="delete-confirm-cancel">Cancel</button>
+                    <button type="button" class="delete-confirm-submit">Delete record</button>
+                </div>
+            </div>
+        `;
+        document.body.append(dialog);
+
+        const cancelButton = dialog.querySelector('.delete-confirm-cancel');
+        const confirmButton = dialog.querySelector('.delete-confirm-submit');
+        let pendingForm = null;
+
+        deleteForms.forEach((form) => {
+            form.removeAttribute('onsubmit');
+            form.addEventListener('submit', (event) => {
+                if (form.dataset.deleteConfirmed === 'true') return;
+
+                event.preventDefault();
+                pendingForm = form;
+
+                if (typeof dialog.showModal === 'function') {
+                    dialog.showModal();
+                } else if (window.confirm('Delete this record from Supabase and MySQL? Related records may also be removed.')) {
+                    form.dataset.deleteConfirmed = 'true';
+                    form.requestSubmit();
+                }
+            });
+        });
+
+        cancelButton.addEventListener('click', () => {
+            pendingForm = null;
+            dialog.close();
+        });
+        confirmButton.addEventListener('click', () => {
+            if (!pendingForm) return;
+
+            const form = pendingForm;
+            pendingForm = null;
+            form.dataset.deleteConfirmed = 'true';
+            dialog.close();
+            form.requestSubmit();
+        });
+        dialog.addEventListener('close', () => {
+            pendingForm = null;
+        });
+    }
 })();
